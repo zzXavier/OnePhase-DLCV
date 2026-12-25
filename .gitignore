@@ -38,3 +38,10 @@ outputs/*
 inputs/*
 !inputs/.gitkeep
 !inputs/reference.jpg
+
+# Original photo downloads are reproducible from the credited manifest.
+/extra-data/inputs/*
+!/extra-data/inputs/sources.csv
+/extra-data/.latent-cache/
+/extra-data/check/
+/extra-data/results/*.pdf

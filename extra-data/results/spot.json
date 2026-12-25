@@ -1,0 +1,7 @@
+{
+  "case": "astronaut__desert__42__full",
+  "api": "supplied run.main() with Diffusers CPU offload loader",
+  "exact_rgb": true,
+  "maximum_abs_diff": 0,
+  "mean_abs_diff": 0.0
+}

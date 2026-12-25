@@ -1,0 +1,114 @@
+{
+  "code_url": "https://github.com/JadeonLunowhy/DLCV-Project",
+  "commit_checked": "08ce3e361c7817a3b2aa9670606fe70be8f44015",
+  "zip_sha256": "7f810249867145e41ad8039d9f5ae2ca64505a4eefeed918adcdfa704ca95947",
+  "files_sha256_lf": {
+    "OnePhase/__init__.py": "ef04f7d54b17a19b2ff3a61d1192660e26895f44e2242b467a95bc8d42f7dbde",
+    "OnePhase/image_preprocess.py": "06c24f2afc9600ea35ef13ee5aa4363069a50a0ba095355525943ca48f3d96ee",
+    "OnePhase/midblocksspf.py": "3a537d7225836f983c6c4527a2f86aed6431a6c7b3c92d82b155e8053ec0caa0",
+    "OnePhase/model_utils.py": "0d2e3bb21884aa6be54020a008a55fb5d2edd9e9b04c786416b67cc2b868c4c1",
+    "OnePhase/sspf.py": "511f2eb5be8c76a73c16298003f27d313c2fc6cbc4acd0e2f58d683ef3bf0a08",
+    "requirements.txt": "f4d96f38304d5bb271001ec9f092b8b4cf6244691a2a90c78f97be3b0c58a479",
+    "run.py": "4ab92310019237063608e985caf22901c49bbe0d4681713b5df16aa568f6bf7d"
+  },
+  "sdxl": {
+    "id": "stabilityai/sdxl-turbo",
+    "revision": "71153311d3dbb46851df1931d3ca6e939de83304"
+  },
+  "clip": {
+    "id": "sentence-transformers/clip-ViT-B-32",
+    "revision": "327ab6726d33c0e22f920c83f2ff9e4bd38ca37f",
+    "subfolder": "0_CLIPModel"
+  },
+  "crop_xyxy": {
+    "astronaut": [
+      110,
+      0,
+      334,
+      224
+    ],
+    "chelsea": [
+      75,
+      0,
+      375,
+      300
+    ],
+    "coffee": [
+      80,
+      0,
+      480,
+      400
+    ],
+    "camera": [
+      0,
+      0,
+      512,
+      512
+    ],
+    "rocket": [
+      107,
+      0,
+      534,
+      427
+    ],
+    "eagle": [
+      180,
+      230,
+      1580,
+      1630
+    ],
+    "earth": [
+      0,
+      0,
+      1881,
+      1881
+    ],
+    "owl": [
+      612,
+      0,
+      3063,
+      2451
+    ]
+  },
+  "prompts": {
+    "desert": "rocky desert with distant hills, realistic",
+    "falls": "waterfall in a rocky canyon, natural scenery, realistic"
+  },
+  "seeds": [
+    42,
+    123
+  ],
+  "width": 1024,
+  "height": 1024,
+  "steps": 1,
+  "cfg": 0.0,
+  "batch": 1,
+  "R": 0.24,
+  "delta_R": 0.06,
+  "gamma": 1.0,
+  "lowfreq": 0.2,
+  "conditions": {
+    "off": [
+      0,
+      0
+    ],
+    "mid": [
+      0,
+      1
+    ],
+    "init": [
+      1,
+      0
+    ],
+    "full": [
+      1,
+      1
+    ]
+  },
+  "primary_grid": 16,
+  "other_grids": [
+    32,
+    128
+  ],
+  "design": "All eight images crossed with two prompts and two seeds. Single shared text-only control per prompt and seed. Four model settings scored for every combination. Primary measurement: correlation of paired cell means on a 16 x 16 grayscale grid. Secondary: cosine similarity to text, CLIP ViT-B/32 times 100. All comparisons are descriptive."
+}

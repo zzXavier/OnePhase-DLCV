@@ -8,6 +8,25 @@ This course release combines the existing OnePhase implementation with an additi
 
 Choose a textured scene for A and a high-contrast subject for B. Compare the two viewing sizes, try Hybrid image and Phase only, and save the 512 × 512 PNG. The [self-contained page](docs/index.html) runs locally in the browser. It demonstrates pixel-space fusion. The SDXL-Turbo model, text conditioning and U-Net controls belong to the separate Python experiment.
 
+## Eight-photo experiment
+
+The [experiment guide](extra-data/README.md) includes the fixed prompts, crop coordinates, model revisions and scoring procedure. The [photo credits](extra-data/inputs/sources.csv), [input crops](extra-data/refs/), [100 generated PNGs](extra-data/outputs/) and [per-case scores](extra-data/results/scores.csv) support the comparisons below.
+
+| Phase control | Grayscale correlation | Matched minus other references | CLIP similarity × 100 |
+| --- | ---: | ---: | ---: |
+| Text only | 0.009 | 0.000 | 30.26 |
+| Mid-block only | 0.073 | 0.083 | 30.61 |
+| Initialization only | 0.297 | 0.275 | 30.34 |
+| Both controls | 0.259 | 0.273 | 31.03 |
+
+Each setting covers the same 32 cases, with four text-only outputs shared across references. Grayscale correlation measures spatial agreement on a 16 × 16 grid. Recognition by human viewers was not tested on these eight photographs.
+
+| Reference | Initialization only | Both controls |
+| :---: | :---: | :---: |
+| ![Cup and saucer](extra-data/refs/coffee.png) | ![Desert with ring outlines](extra-data/outputs/coffee__desert__42__init.png) | ![Desert with curved ridges](extra-data/outputs/coffee__desert__42__full.png) |
+
+To verify the published means with the Python standard library, run `python extra-data/results/check_table.py` from the repository root.
+
 ## Single-image inference
 
 Use a CUDA-compatible PyTorch environment and install the remaining dependencies from the repository root.
