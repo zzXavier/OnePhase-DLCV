@@ -4,6 +4,22 @@
 
 This course release combines the existing OnePhase implementation with an additional experiment on eight public photographs. The inference code and requirements come from [JadeonLunowhy/DLCV-Project at 08ce3e3](https://github.com/JadeonLunowhy/DLCV-Project/tree/08ce3e361c7817a3b2aa9670606fe70be8f44015). See the [upstream contributors](https://github.com/JadeonLunowhy/DLCV-Project/graphs/contributors) for implementation credit and the [source history](https://github.com/JadeonLunowhy/DLCV-Project/commits/main/) for development history.
 
+## Project report
+
+**OnePhase: Dual-Scale Phase Control for One-Step Hidden Image Generation**
+
+[Read the paper](report/OnePhase_Final_Report.pdf) · [Browse the LaTeX source](report/source/OnePhase_Final_Report.tex) · [Download the Overleaf ZIP](report/OnePhase_Report_Source.zip) · [Build and edit the figures](report/source/README.md)
+
+OnePhase transfers phase at two spatial scales during a single SDXL-Turbo pass. The [method diagram](report/source/onephase-figures/figure-2.tex) shows how the initial noise and the U-Net mid-block use the same reference encoding. The [editable grids](report/source/onephase-figures/panels.tex) include the matched crops in Figures 3 and 5.
+
+To build the report, run the following from the repository root. The prebuilt grids and plots are included.
+
+```sh
+cd report/source
+pdflatex -halt-on-error -interaction=nonstopmode OnePhase_Final_Report.tex
+pdflatex -halt-on-error -interaction=nonstopmode OnePhase_Final_Report.tex
+```
+
 ## Browser demo
 
 Choose a textured scene for A and a high-contrast subject for B. Compare the two viewing sizes, try Hybrid image and Phase only, and save the 512 × 512 PNG. The [self-contained page](docs/index.html) runs locally in the browser. It demonstrates pixel-space fusion. The SDXL-Turbo model, text conditioning and U-Net controls belong to the separate Python experiment.
@@ -25,7 +41,22 @@ Each setting covers the same 32 cases, with four text-only outputs shared across
 | :---: | :---: | :---: |
 | ![Cup and saucer](extra-data/refs/coffee.png) | ![Desert with ring outlines](extra-data/outputs/coffee__desert__42__init.png) | ![Desert with curved ridges](extra-data/outputs/coffee__desert__42__full.png) |
 
-To verify the published means with the Python standard library, run `python extra-data/results/check_table.py` from the repository root.
+The [comparison sheets](report/OnePhase_Extra_Results.pdf) show the two prompts and two seeds. To verify the published means with the Python standard library, run `python extra-data/results/check_table.py` from the repository root.
+
+## Phase strength study
+
+[Study design and commands](strength-study/README.md) · [Input credits](strength-study/inputs/sources.csv) · [All outputs](strength-study/outputs/) · [Measurements](strength-study/results/scores.csv) · [Reproduction ZIP](report/OnePhase_Strength_Reproduction.zip)
+
+Figure 8 tests whether adjusting initialization alone can recover the same combination of text alignment and structural correspondence. Two five-level sweeps share the initialization-only endpoint. With the mid-block-only control, the study covers ten settings. The 292 distinct outputs include the 100 images above and 192 additional images. The four text-only images are scored against all eight references, giving 320 rows.
+
+![Mean grayscale correlation and CLIP similarity across the two sweeps](report/source/onephase-figures/strength.png)
+
+Run these checks from the repository root with Python 3.11. They use the bundled scores and require no model weights.
+
+```sh
+python report/source/analysis/extra/check_pairs.py
+python report/source/analysis/strength/check_strength.py
+```
 
 ## Single-image inference
 

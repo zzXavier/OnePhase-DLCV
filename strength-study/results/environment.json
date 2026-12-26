@@ -1,0 +1,27 @@
+{
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "cuda": "12.1",
+  "os": "Windows",
+  "python": "3.11.9",
+  "packages": {
+    "torch": "2.4.1+cu121",
+    "torchvision": "0.19.1+cu121",
+    "accelerate": "1.3.0",
+    "safetensors": "0.6.2",
+    "diffusers": "0.32.2",
+    "transformers": "4.46.3",
+    "huggingface-hub": "0.34.6",
+    "Pillow": "11.3.0",
+    "numpy": "1.26.4",
+    "tokenizers": "0.20.3"
+  },
+  "scheduler": "EulerAncestralDiscreteScheduler",
+  "unet": "fp16",
+  "batch": 1,
+  "cpu_staging": true,
+  "vae_tiling": false,
+  "manifest_sha256": "48b1022d0474cad35e22114eb2599c3fb4540304c46eaecb0cd034367cd8d63c",
+  "sources_sha256": "ccead6ba157d26a0bb8f7672d457cf134718c73a233e22ffa1794078667fcd0d",
+  "protocol_sha256": "c5320524d44e145a9704b19a504a18f355948a23cd32ad76148c3a80d87bf409",
+  "source_sha256": "2e513c3489c4574f068dadf2de2f269b6c13bda4de0de7fe1fca5f7e7ce09a71"
+}

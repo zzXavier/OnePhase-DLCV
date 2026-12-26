@@ -1,0 +1,13 @@
+\documentclass[10pt]{article}
+\usepackage{graphicx,tikz}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[scaled=.92]{helvet}
+\newsavebox{\methodfig}
+\begin{document}
+\setbox\methodfig=\hbox{\input{onephase-figures/figure-2.tex}}
+\pdfpagewidth=\wd\methodfig
+\pdfpageheight=\dimexpr\ht\methodfig+\dp\methodfig\relax
+\pdfhorigin=0pt \pdfvorigin=0pt
+\shipout\box\methodfig
+\end{document}

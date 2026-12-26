@@ -45,3 +45,15 @@ inputs/*
 /extra-data/.latent-cache/
 /extra-data/check/
 /extra-data/results/*.pdf
+
+# Local builds and experiment caches
+/report/source/**/*.aux
+/report/source/**/*.log
+/report/source/**/*.out
+/report/source/**/*.fls
+/report/source/**/*.fdb_latexmk
+/report/source/**/*.synctex.gz
+/report/source/OnePhase_Final_Report.pdf
+/report/source/build-method.pdf
+/strength-study/.latent-cache/
+/strength-study/rescored/

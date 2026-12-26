@@ -1,0 +1,437 @@
+% OnePhase course report. Compile twice with pdfLaTeX from this folder.
+% All 34 references are embedded. The source for the diagram is in onephase-figures.
+\documentclass[10pt,letterpaper,twocolumn]{article}
+\ifdefined\pdfminorversion\pdfminorversion=7\relax\fi
+\usepackage[letterpaper,left=.75in,right=.75in,top=.77in,bottom=.83in,columnsep=.25in,footskip=24pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[scaled=.92]{helvet}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx,booktabs,xcolor,caption}
+% Use the diagram source when TikZ is available. The prebuilt PDF is a portable fallback.
+\IfFileExists{tikz.sty}{\usepackage{tikz}
+  \newcommand{\methoddiagram}{\resizebox{\linewidth}{!}{\input{onephase-figures/figure-2.tex}}}%
+}{\newcommand{\methoddiagram}{\includegraphics[width=\linewidth]{figure-2.pdf}}}
+\usepackage{microtype,titlesec}
+\definecolor{ink}{HTML}{14332D}
+\definecolor{accent}{HTML}{156350}
+\definecolor{muted}{HTML}{455F54}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=accent,urlcolor=accent,
+  pdftitle={OnePhase: Dual-Scale Phase Control for One-Step Hidden Image Generation},
+  pdfauthor={Chengxi Lu, Zhixiong Zhang, Xinpeng Zhu}]{hyperref}
+\graphicspath{{onephase-figures/}}
+\renewcommand{\figurename}{Fig.}
+\captionsetup{hypcap=false,font=small,labelfont=bf,labelsep=period}
+\captionsetup[table]{position=bottom}
+\titleformat{\section}{\large\bfseries\color{ink}}{\thesection.}{.45em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{ink}}{\thesubsection.}{.45em}{}
+\titlespacing*{\section}{0pt}{10pt plus 1pt minus 1pt}{4pt}
+\titlespacing*{\subsection}{0pt}{8pt plus 1pt minus 1pt}{3pt}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
+\setlength{\emergencystretch}{1.1em}
+\setlength{\textfloatsep}{10pt}
+\setlength{\intextsep}{9pt}
+\setlength{\columnseprule}{0pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{3pt}
+\newcommand{\lead}[1]{\par\addvspace{5pt}\noindent\textbf{#1.}\enspace\ignorespaces}
+\newcommand{\repo}{https://github.com/zzXavier/OnePhase-DLCV}
+\newcommand{\fusiondemo}{https://zzxavier.github.io/OnePhase-DLCV/}
+\newcommand{\best}[1]{\textbf{#1}}
+% The four editable grids in panels.tex are prebuilt for pdfLaTeX.
+\newcommand{\panelgrid}[1]{\includegraphics[page=#1,width=\linewidth]{panels.pdf}}
+\newenvironment{exhibit}{\par\noindent\begin{minipage}{\linewidth}\centering}{\end{minipage}\par}
+\raggedbottom
+\pagestyle{plain}
+
+\begin{document}
+\twocolumn[{
+  \centering
+  {\fontsize{18}{21}\selectfont\bfseries\color{ink}OnePhase: Dual-Scale Phase Control for\\One-Step Hidden Image Generation\par}
+  \vspace{7pt}
+  {\large Chengxi Lu\qquad Zhixiong Zhang\qquad Xinpeng Zhu\par}
+  \vspace{4pt}
+  {\sffamily\small Deep Learning for Computer Vision\quad / \quad Group 9\qquad
+  \href{\repo}{github.com/zzXavier/OnePhase-DLCV}\qquad
+  \href{\fusiondemo}{Two-image fusion demo}\par}
+  \vspace{5pt}
+  {\color{accent}\hrule height .7pt}
+  \vspace{9pt}
+  \begin{exhibit}
+    \panelgrid{1}
+    \captionof{figure}{\textbf{One portrait, four scenes.} OnePhase generates each scene in a single denoising step. In the waterfall, dark gaps between streams coincide with the eyes of the portrait. In the canyon, shadows between ridges occupy the same positions.}
+    \label{fig:examples}
+  \end{exhibit}
+  \vspace{6pt}
+}]
+
+\section*{Abstract}
+\noindent A hidden image should depict a prompted scene at close range and reveal a reference subject from a distance. PTDiffusion achieves this effect by progressively transferring phase from a reference reconstruction to the scene over successive denoising steps. Distillation can reduce generation to a single step, leaving no later opportunity to correct a misplaced contour. Yet a single pass through the U-Net still spans several spatial scales. We introduce OnePhase, a training-free method that uses two of these scales within a single SDXL-Turbo pass. From one reference encoding we derive separate low-frequency phase targets for the initial noise and the U-Net mid-block. Across 280 reference and prompt pairs, OnePhase achieved the highest mean text alignment among five methods. In a blinded study with 20 viewers, OnePhase received the highest mean ratings for illusion balance and contextual naturalness. On a Tesla V100, OnePhase generated images \(26.83\times\) faster than PTDiffusion. On eight new photographs, dual-scale control yielded higher mean text alignment than any tested initialization strength alone, while initialization alone gave the highest grayscale correlation.
+
+\section{Introduction and Related Work}
+A portrait hidden in a waterfall depends as much on the gaps between streams as on the water itself (Fig.~\ref{fig:examples}). To suggest the eyes, the gaps must occur in the right places, yet a sharp outline around either eye would break the illusion. An artist choosing a scene for a portrait may need to try several prompts before finding one that supports both readings.
+
+Hybrid images~\cite{ref1} exploit the way viewing distance changes which spatial frequencies a viewer can resolve. Diffusion models~\cite{ref2,ref3} have since enabled a range of text-guided illusions~\cite{ref4,ref5,ref6,ref7,ref8}. We focus on the setting in which a fixed reference must remain discernible at a distance even as the prompt changes the scene.
+
+\newpage
+PTDiffusion~\cite{ref9} draws on the role of Fourier phase in spatial organization~\cite{ref10} and a broader line of frequency-based image translation~\cite{ref11,ref12,ref13,ref14}. It uses DDIM inversion~\cite{ref15} to construct a reference reconstruction trajectory and repeatedly transfers phase from that trajectory to the evolving scene. Each new prompt therefore requires multiple denoising steps.
+
+Distilled generators~\cite{ref16,ref17,ref18} can synthesize a scene in one step, removing the sequence of updates that progressive phase transfer relies on. Inspired by work on spatial control~\cite{ref19,ref20,ref21,ref22,ref23}, we ask \emph{where within a single forward pass the reference should enter}.
+
+Consider the two portraits in Fig.~\ref{fig:phase-locations}. Transferring phase only to the initial noise traces the jaw as a dark line across the sand. Delaying the transfer until the U-Net mid-block produces plausible dunes but leaves the jaw difficult to locate.
+
+\emph{One denoising step still spans multiple spatial scales.} We exploit this property in OnePhase by introducing the subject's layout on the finer input grid and guiding its expression on the coarser mid-block grid. Both operations draw on the same reference encoding, but each computes a phase target at the resolution of the feature it modifies (Fig.~\ref{fig:pipeline}).
+
+\medskip
+\noindent Our results show that the two controls affect structural correspondence and prompt alignment differently. We make three contributions.
+\begin{itemize}
+  \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item Our Soft Spectral Phase Fusion (SSPF) rule transfers the low frequencies of the reference phase and keeps the generator's phase at high frequencies.
+  \item A dual-scale implementation of SSPF enables one-step generation with a frozen U-Net and avoids a separate inversion or reconstruction trajectory.
+  \item Paired ablations and strength sweeps on eight new photographs distinguish the roles of the controls, complementing a comparison of five complete systems.
+\end{itemize}
+
+% Method. The same reference encoding supplies two distinct phase targets.
+\twocolumn[{
+\begin{exhibit}
+  \methoddiagram
+  \captionof{figure}{\textbf{Dual-scale phase control in a single denoising pass.} The first SSPF operation pairs each noise channel with the corresponding reference channel. The second uses a single phase target computed after channel averaging and resizing. Both keep the current magnitude spectrum during fusion. Only the first matches the original noise moments afterward.}
+  \label{fig:pipeline}
+\end{exhibit}
+\vspace{6pt}
+}]
+\section{Methodology}
+\subsection{Problem formulation}
+Given a reference \(I_r\) and a prompt \(c\), we seek an image whose local appearance follows \(c\) and whose coarse spatial layout recalls \(I_r\). A frozen one-step generator normally maps a noise latent \(z_n\) to an image,
+\begin{equation}
+  I=G_\theta(z_n,c),\quad z_n\sim\mathcal{N}(0,\mathbf{I}).
+  \label{eq:base}
+\end{equation}
+We hypothesize that transferring phase into the noise establishes the subject's position, while a second transfer on a coarser grid allows the scene to express that structure through its own textures (Fig.~\ref{fig:pipeline}).
+
+\subsection{Soft Spectral Phase Fusion}
+We want to transfer the spatial arrangement of the reference while leaving fine texture to the generator. Let \(x\) denote a signal in the generator and \(y\) its reference on the same spatial grid. We take the two-dimensional Fourier transform of each channel,
+\begin{equation}
+ \mathcal{F}(x)=A_x e^{jP_x},\qquad
+ \mathcal{F}(y)=A_y e^{jP_y},
+ \label{eq:fft}
+\end{equation}
+where \(A\) and \(P\) denote magnitude and principal phase. For horizontal and vertical frequencies \(f_u,f_v\) in cycles per grid sample, the radial frequency is
+\begin{equation}
+ \nu(u,v)=\sqrt{f_u^2+f_v^2}.
+ \label{eq:freq}
+\end{equation}
+We taper the reference weight across a band of width \(\Delta R\) centered at \(R\). The corresponding high-pass weight is
+\begin{equation}
+ b(\nu)=\operatorname{clip}\!\left(
+ \frac{\nu-(R-\Delta R/2)}{\Delta R},0,1\right).
+ \label{eq:mask}
+\end{equation}
+For a transfer strength \(\alpha\in[0,1]\), the reference contributes \(w=\alpha[1-b(\nu)]\) to the phase,
+\begin{equation}
+ P_f=(1-w)P_x+wP_y.
+ \label{eq:phase}
+\end{equation}
+
+\newpage
+\noindent We interpolate principal angles directly. At unit strength we take the reference phase below the band and keep the current phase above it. We retain \(A_x\) and invert the transform,
+\begin{equation}
+ \mathcal S_\alpha(x,y)=
+ \operatorname{Re}\!\left\{\mathcal F^{-1}\!
+ \left[A_x e^{jP_f}\right]\right\}.
+ \label{eq:ifft}
+\end{equation}
+Setting \(\alpha=0\) removes the reference contribution at either location while keeping the input noise and prompt fixed.
+
+\subsection{Dual-scale phase control}
+\lead{Initialization}
+A frozen variational autoencoder (VAE) encodes \(I_r\) once into a four-channel latent \(z_r\). At \(1024\times1024\) output resolution, both \(z_r\) and \(z_n\) have a \(128\times128\) spatial grid. We pair their channels and compute
+\begin{equation}
+ \widetilde z_f=\mathcal S_{\alpha_{\rm init}}(z_n,z_r).
+ \label{eq:init}
+\end{equation}
+We then rescale \(\widetilde z_f\) to match the mean and standard deviation of \(z_n\) across channels and positions. We use the original magnitude when constructing the complex spectrum in Eq.~\eqref{eq:ifft}.
+
+\lead{Mid-block}
+The U-Net bottleneck operates on a \(32\times32\) grid. We average \(z_r\) over its channels, bilinearly resize that map to the bottleneck resolution and broadcast the result \(q_r\) across channels. A hook replaces the mid-block output \(h_m\) with
+\begin{equation}
+ \widetilde h_m=\mathcal S_{\alpha_{\rm mid}}(h_m,q_r).
+ \label{eq:mid}
+\end{equation}
+We omit moment matching here. At \(R=0.24\), the transition centers lie at \(0.24\times32=7.68\) cycles across the mid-block grid and \(0.24\times128=30.72\) across the input.
+
+\subsection{Implementation details}
+We resize the reference with Lanczos interpolation, convert it to grayscale with RGB weights \((0.299,0.587,0.114)\), clip at the first and 99th percentiles and rescale to \([0,1]\). An image-space low-pass filter tapers from one to zero with a cosine profile over radii \(0.17\) to \(0.23\) relative to half the shorter image dimension. We normalize again, replicate the channel, map to \([-1,1]\) and use the scaled VAE posterior mean as \(z_r\).
+
+\twocolumn[{
+\begin{exhibit}
+  \panelgrid{2}
+  \captionof{figure}{\textbf{Where should the reference enter?} Mid-block control alone leaves the jaw difficult to trace. With initialization alone, a black contour cuts through the dunes. In the upper OnePhase result, a shadow follows the jaw. The final columns magnify the same boxed region in each pair.}
+  \label{fig:phase-locations}
+\end{exhibit}
+\vspace{7pt}
+}]
+\section{Experiments}
+\subsection{Evaluation protocol}
+We first compare OnePhase with complete systems on a common set of prompts. We then hold the generator fixed to examine how each phase intervention affects the result.
+
+\lead{Data and settings}
+We pair each of 70 references with four prompts for a total of 280 pairs. The references include 30 human faces from CelebAMask-HQ~\cite{ref24}, 30 animal faces from AFHQ~\cite{ref25} and 10 objects from the Natural-Color Dataset~\cite{ref26}. We use the same pairs and matched seeds across methods. Each reference contributes four related observations.
+
+OnePhase uses a frozen SDXL-Turbo generator~\cite{ref27,ref18} with a single denoising step. At both locations we set \(R=0.24\), \(\Delta R=0.06\) and \(\alpha=1\), so the transition band spans 0.21 to 0.27 cycles per sample. All methods generate \(1024\times1024\) images at batch size one on a Tesla V100 with 32\,GB of memory.
+
+\lead{Baselines}
+PTDiffusion~\cite{ref9} is the closest comparison because it also hides a subject through phase transfer. We additionally test SwiftEdit~\cite{ref28}, SDXL-Turbo I2I~\cite{ref18} and pix2pix-Turbo~\cite{ref29} to assess how well general one-step editors and image-conditioned generators handle this task. We tune each baseline separately.
+
+\lead{Metrics}
+We use LAION Aesthetics Predictor V2 for visual appeal and CLIP~\cite{ref30} cosine similarity multiplied by 100 for prompt alignment. LPIPS~\cite{ref31} measures perceptual change relative to the reference. Both a faithful illusion and a scene that loses the subject can have high LPIPS. We therefore ask viewers to judge the illusion directly (Sec.~\ref{sec:study}).
+
+\lead{Reproduction}
+The \href{\repo/tree/9dd346d5dca69cbef1fb691bfe34cd7abf931e33}{course release (9dd346d)} includes the inference code and four endpoint controls. The report package includes the strength sweeps. We override the default \(\Delta R=0.02\) with 0.06. Since the main CLIP checkpoint is unknown, we compare the scores in Sec.~3.5 only to each other.
+
+\newpage
+\begin{exhibit}
+  \small\renewcommand{\arraystretch}{1.15}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+    \toprule
+    Method & Aesthetic \(\uparrow\) & CLIP-Sim \(\uparrow\) & LPIPS \\
+    \midrule
+    SwiftEdit~\cite{ref28} & 5.39 & 21.22 & 0.29 \\
+    SDXL-Turbo I2I~\cite{ref18} & \best{5.90} & 18.84 & 0.32 \\
+    pix2pix-Turbo~\cite{ref29} & 5.28 & 23.73 & 0.60 \\
+    PTDiffusion~\cite{ref9} & 4.99 & 28.73 & 0.71 \\
+    \midrule
+    OnePhase & 5.83 & \best{32.30} & 0.77 \\
+    \bottomrule
+  \end{tabular*}
+  \captionof{table}{\textbf{Comparison over 280 pairs.} OnePhase leads in prompt alignment. SDXL-Turbo I2I leads on aesthetics. LPIPS measures appearance change and has no preferred direction for this task.}
+  \label{tab:comparison}
+\end{exhibit}
+
+\subsection{Prompt alignment and runtime}
+OnePhase improves mean CLIP-Sim by 3.57 points over PTDiffusion (Table~\ref{tab:comparison}). SDXL-Turbo I2I scores 0.07 points higher than OnePhase on aesthetics but 13.46 points lower on CLIP-Sim. The desert example in Fig.~\ref{fig:qualitative} illustrates why these scores can diverge. A convincing portrait can survive the edit almost intact even when the prompt calls for a landscape.
+
+\medskip
+\begin{exhibit}
+  \includegraphics[width=\linewidth]{runtime.pdf}
+  \captionof{figure}{\textbf{Generation time per image.} On the same V100 at batch size one, OnePhase takes 1.202 seconds and PTDiffusion takes 32.253 seconds.}
+  \label{fig:runtime}
+\end{exhibit}
+
+\medskip
+The \(26.83\times\) speedup in Fig.~\ref{fig:runtime} compares the two complete systems. Their backbones and sampling procedures differ, so this ratio cannot isolate the cost of SSPF. Extrapolating from these means, generating four candidate scenes sequentially would take about 4.8 seconds with OnePhase and 129 seconds with PTDiffusion. Per-image timing logs are unavailable.
+
+
+\twocolumn[{
+\begin{exhibit}
+  \panelgrid{3}
+  \captionof{figure}{\textbf{Five methods on matched inputs.} In the first row, SwiftEdit and SDXL-Turbo I2I retain much of the portrait. OnePhase recasts the facial features as terrain. The bottom strip enlarges the same region across the marsh images. In the last crop, two patches of darker vegetation occupy the positions of the cheetah's eyes.}
+  \label{fig:qualitative}
+\end{exhibit}
+\vspace{6pt}
+}]
+\subsection{Perceptual evaluation}\label{sec:study}
+The cheetah in Fig.~\ref{fig:qualitative} can be visible even if its eyes look out of place in the marsh. We therefore separate the visibility of the two readings from the naturalness of their combination.
+
+We recruited 20 participants to rate randomly sampled cases from the evaluation set. Each case showed the reference, the prompt and all five outputs. We hid method names and randomized output order. They scored how well they could perceive both readings (\emph{illusion balance}) and how naturally the subject fit the scene (\emph{contextual naturalness}) from 1 to 10.
+
+\medskip
+\begin{exhibit}
+  \includegraphics[width=.88\linewidth]{figure-6.pdf}
+  \captionof{figure}{\textbf{Ratings with the reference visible.} OnePhase receives the highest mean for both illusion balance (solid) and contextual naturalness (striped).}
+  \label{fig:user-study}
+\end{exhibit}
+\medskip
+
+Participants rated OnePhase highest on both criteria (Fig.~\ref{fig:user-study}). Because they saw the reference, the scores describe perception of a known target. A separate test would be needed to measure unprompted recognition.
+
+\newpage
+\subsection{What each intervention changes}
+We disable one control at a time. In Fig.~\ref{fig:phase-locations}, adding mid-block control turns the dark outline into a shadow in the first row and softens it in the second row.
+
+\medskip
+\begin{exhibit}
+  \small\renewcommand{\arraystretch}{1.14}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ccrr@{}}
+    \toprule
+    Init & Mid-block & Aesthetic \(\uparrow\) & CLIP-Sim \(\uparrow\) \\
+    \midrule
+    Off & On  & 5.63 & 31.51 \\
+    On  & Off & 5.71 & 30.49 \\
+    On  & On  & \best{5.83} & \best{32.30} \\
+    \bottomrule
+  \end{tabular*}
+  \captionof{table}{\textbf{Ablations on the main evaluation.} The two controls together yield the highest mean aesthetic score and text alignment among the three settings.}
+  \label{tab:ablation}
+\end{exhibit}
+\medskip
+
+Adding mid-block control to initialization increases CLIP-Sim by 1.81 points (Table~\ref{tab:ablation}). Adding initialization to mid-block control increases it by 0.79. One possibility is that mid-block control simply weakens the imprint of the reference. We test whether weaker initialization has the same effect.
+
+\subsection{Can weaker initialization suffice?}
+We test eight new photographs, six from scikit-image~\cite{ref32}, one from NASA~\cite{ref33} and one from the U.S. Fish and Wildlife Service~\cite{ref34}. We cross each fixed crop with desert and waterfall prompts and seeds 42 and 123. The prompt and noise stay fixed within each of the 32 matched cases.
+
+We vary \(\alpha_{\rm init}\) with the mid-block off, then \(\alpha_{\rm mid}\) with \mbox{\(\alpha_{\rm init}=1\)}. Each sweep uses five equally spaced levels from zero to one. We also test the mid-block alone.
+
+\twocolumn[{
+\begin{exhibit}
+  \panelgrid{4}
+  \captionof{figure}{\textbf{Transfer to eight new photographs.} The two desert rows differ only in mid-block control. The cup's black rim breaks into arcs of rock, while the thin rocket remains difficult to distinguish. The final row changes the prompt to a waterfall. All examples use seed 42.}
+  \label{fig:extra}
+\end{exhibit}
+\vspace{6pt}
+}]
+\noindent We run SDXL-Turbo on an RTX 4060 Laptop GPU with the same spectral band and guidance scale zero. The ten settings yield 320 comparisons from 292 images. We score text alignment with CLIP ViT-B/32. To measure coarse structure, we compute Pearson's \(r\) between corresponding cell means on \(16\times16\) grayscale grids. We define the margin \(m\) as \(r\) minus the mean correlation with the seven other references.
+
+\medskip
+\begin{exhibit}
+  \small\renewcommand{\arraystretch}{1.10}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+    \toprule
+    Phase control & \(r\) & \(m\) & CLIP-Sim \\
+    \midrule
+    Text only & 0.009 & 0.000 & 30.26 \\
+    Mid-block only & 0.073 & 0.083 & 30.61 \\
+    Initialization only & 0.297 & 0.275 & 30.34 \\
+    Both controls & 0.259 & 0.273 & 31.03 \\
+    \bottomrule
+  \end{tabular*}
+  \captionof{table}{\textbf{Matched controls on new photographs.} Each row averages 32 cases. Four text-only outputs are shared across references, giving a mean margin of zero.}
+  \label{tab:extra}
+\end{exhibit}
+
+\lead{Paired changes}
+Adding initialization to mid-block control raises \(r\) in 30 of 32 cases (Table~\ref{tab:extra}). Adding mid-block control to initialization raises CLIP-Sim by 0.69 on average, with gains in 19 cases. Mean \(r\) falls by 0.038, while the mean margin changes by only \(-0.002\). Responses vary by subject. For the cat, both \(r\) and CLIP-Sim rise in all four cases. For the cup, CLIP-Sim rises and \(r\) falls in all four (Fig.~\ref{fig:extra}).
+
+\lead{Strength sweeps}
+Among the five initialization-only settings, \(\alpha_{\rm init}=0.75\) gives the highest mean CLIP-Sim (30.72) at \(r=0.199\). Using both controls at unit strength raises these means to 31.03 and 0.259 (Fig.~\ref{fig:strength}). No tested initialization strength alone matches both values. At fixed unit initialization, mid-block strength 0.75 gives higher CLIP-Sim (31.27) but lower correlation (0.243) than unit strength.
+
+\newpage
+\begin{exhibit}
+  \includegraphics[width=\linewidth]{strength.pdf}
+  \captionof{figure}{\textbf{Sensitivity to transfer strength.} Each point averages 32 cases. The dashed curve ends where the solid curve starts, at unit initialization with the mid-block off.}
+  \label{fig:strength}
+\end{exhibit}
+
+\section{Discussion and Limitations}
+The 32 cases share photographs, prompts and seeds, so the paired counts are descriptive. The rocket has negative \(r\) in all four full-model cases. Correlation alone cannot establish recognition. A perceptual test of the ablations should ask viewers to identify the subject unaided before rating the contours.
+
+\section{Conclusion}
+OnePhase transfers phase twice in one denoising pass. Initialization improves coarse correspondence. Adding mid-block control improves mean text alignment, though the effect on structure varies by subject.
+
+\section*{Team Contributions}
+\noindent\textbf{Chengxi Lu} and \textbf{Zhixiong Zhang} implemented and evaluated the initialization and mid-block controls, respectively. \mbox{\textbf{Xinpeng Zhu}} compared baselines and analyzed timings and viewer ratings.
+
+\clearpage
+\begingroup
+\fontsize{8.5}{9.8}\selectfont
+\let\originalbibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\originalbibliography{#1}\setlength{\itemsep}{2pt}\setlength{\parsep}{0pt}}
+\begin{thebibliography}{34}
+\bibitem{ref1}
+A. Oliva, A. Torralba, and P. G. Schyns, ``Hybrid images,'' ACM Trans. Graph., vol. 25, no. 3, pp. 527--532, July 2006.
+
+\bibitem{ref2}
+J. Ho, A. Jain, and P. Abbeel, ``Denoising diffusion probabilistic models,'' in Adv. Neural Inf. Process. Syst. (NeurIPS), 2020, vol. 33, pp. 6840--6851.
+
+\bibitem{ref3}
+R. Rombach, A. Blattmann, D. Lorenz, P. Esser, and B. Ommer, ``High-resolution image synthesis with latent diffusion models,'' in Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR), 2022, pp. 10684--10695.
+
+\bibitem{ref4}
+R. Burgert, X. Li, A. Leite, K. Ranasinghe, and M. S. Ryoo, ``Diffusion illusions: Hiding images in plain sight,'' in Proc. ACM SIGGRAPH 2024 Conf. Papers, 2024, Art. no. 131.
+
+\bibitem{ref5}
+D. Geng, I. Park, and A. Owens, ``Visual anagrams: Generating multi-view optical illusions with diffusion models,'' in Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR), 2024, pp. 24154--24163.
+
+\bibitem{ref6}
+Z. Xu, Y. Chen, H.-A. Gao, W. Zhao, G. Zhang, and H. Zhao, ``Diffusion-based visual anagram as multi-task learning,'' in Proceedings of the Winter Conference on Applications of Computer Vision (WACV), 2025, pp. 919--928.
+
+\bibitem{ref7}
+P. Chang, S. Sancho, J. Tang, M. Gross, and V. Azevedo, ``LookingGlass: Generative anamorphoses via laplacian pyramid warping,'' in Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2025, pp. 24--33.
+
+\bibitem{ref8}
+D. Geng, I. Park, and A. Owens, ``Factorized diffusion: Perceptual illusions by noise decomposition,'' in Computer Vision -- ECCV 2024. 2024, pp. 366--384, Springer.
+
+\bibitem{ref9}
+X. Gao, S. Yang, and J. Liu, ``PTDiffusion: Free lunch for generating optical illusion hidden pictures with phase-transferred diffusion model,'' in Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR), 2025, pp. 18240--18249.
+
+\bibitem{ref10}
+A. V. Oppenheim and J. S. Lim, ``The importance of phase in signals,'' Proc. IEEE, vol. 69, no. 5, pp. 529--541, May 1981.
+
+\bibitem{ref11}
+Y. Yang and S. Soatto, ``FDA: Fourier domain adaptation for semantic segmentation,'' in Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2020, pp. 4085--4095.
+
+\bibitem{ref12}
+M. Cai, H. Zhang, H. Huang, Q. Geng, Y. Li, and G. Huang, ``Frequency domain image translation: More photo-realistic, better identity-preserving,'' in Proc. IEEE/CVF Int. Conf. Comput. Vis. (ICCV), 2021, pp. 13930--13940.
+
+\bibitem{ref13}
+X. Gao and J. Liu, ``FBSDiff: Plug-and-play frequency band substitution of diffusion features for highly controllable text-driven image translation,'' in Proc. 32nd ACM Int. Conf. Multimedia (ACM MM), 2024, pp. 4101--4109.
+
+\bibitem{ref14}
+Z. Gao, J. Song, Z. Zhang, J. Deng, and I. Patras, ``Frequency-guided diffusion for training-free text-driven image translation,'' in Proc. IEEE/CVF Int. Conf. Comput. Vis. (ICCV), 2025, pp. 19195--19205.
+
+\bibitem{ref15}
+J. Song, C. Meng, and S. Ermon, ``Denoising diffusion implicit models,'' in International Conference on Learning Representations (ICLR), 2021.
+
+\bibitem{ref16}
+Y. Song, P. Dhariwal, M. Chen, and I. Sutskever, ``Consistency models,'' in Proc. 40th Int. Conf. Mach. Learn. (ICML), 2023, vol. 202, pp. 32211--32252.
+
+\bibitem{ref17}
+S. Luo, Y. Tan, L. Huang, J. Li, and H. Zhao, ``Latent consistency models: Synthesizing high-resolution images with few-step inference,'' arXiv preprint arXiv:2310.04378, 2023.
+
+\newpage
+\bibitem{ref18}
+A. Sauer, D. Lorenz, A. Blattmann, and R. Rombach, ``Adversarial diffusion distillation,'' in Proc. Eur. Conf. Comput. Vis. (ECCV), 2024, pp. 87--103.
+
+\bibitem{ref19}
+L. Zhang, A. Rao, and M. Agrawala, ``Adding conditional control to text-to-image diffusion models,'' in Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV), 2023, pp. 3836--3847.
+
+\bibitem{ref20}
+C. Mou, X. Wang, L. Xie, Y. Wu, J. Zhang, Z. Qi, and Y. Shan, ``T2I-Adapter: Learning adapters to dig out more controllable ability for text-to-image diffusion models,'' Proceedings of the AAAI Conference on Artificial Intelligence, vol. 38, no. 5, pp. 4296--4304, 2024.
+
+\bibitem{ref21}
+N. Tumanyan, M. Geyer, S. Bagon, and T. Dekel, ``Plug-and-play diffusion features for text-driven image-to-image translation,'' in Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2023, pp. 1921--1930.
+
+\bibitem{ref22}
+S. Mo, F. Mu, K. H. Lin, Y. Liu, B. Guan, Y. Li, and B. Zhou, ``FreeControl: Training-free spatial control of any text-to-image diffusion model with any condition,'' in Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2024, pp. 7465--7475.
+
+\bibitem{ref23}
+J. Xiao et al., ``CCM: Real-time controllable visual content creation using text-to-image consistency models,'' in Proc. 41st Int. Conf. Mach. Learn. (ICML), 2024, vol. 235, pp. 54382--54401.
+
+\bibitem{ref24}
+C.-H. Lee, Z. Liu, L. Wu, and P. Luo, ``MaskGAN: Towards diverse and interactive facial image manipulation,'' in Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR), 2020, pp. 5549--5558.
+
+\bibitem{ref25}
+Y. Choi, Y. Uh, J. Yoo, and J.-W. Ha, ``StarGAN v2: Diverse image synthesis for multiple domains,'' in Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR), 2020, pp. 8188--8197.
+
+\bibitem{ref26}
+S. Anwar, M. Tahir, C. Li, A. Mian, F. S. Khan, and A. W. Muzaffar, ``Image colorization: A survey and dataset,'' Inf. Fusion, vol. 114, Feb. 2025, Art. no. 102720.
+
+\bibitem{ref27}
+D. Podell et al., ``SDXL: Improving latent diffusion models for high-resolution image synthesis,'' in Int. Conf. Learn. Represent. (ICLR), 2024.
+
+\bibitem{ref28}
+T.-T. Nguyen, Q. Nguyen, K. Nguyen, A. Tran, and C. Pham, ``SwiftEdit: Lightning fast text-guided image editing via one-step diffusion,'' in Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR), 2025, pp. 21492--21501.
+
+\bibitem{ref29}
+G. Parmar, T. Park, S. G. Narasimhan, and J.-Y. Zhu, ``One-step image translation with text-to-image models,'' arXiv preprint arXiv:2403.12036, 2024.
+
+\bibitem{ref30}
+A. Radford et al., ``Learning transferable visual models from natural language supervision,'' in Proc. 38th Int. Conf. Mach. Learn. (ICML), 2021, vol. 139, pp. 8748--8763.
+
+\bibitem{ref31}
+R. Zhang, P. Isola, A. A. Efros, E. Shechtman, and O. Wang, ``The unreasonable effectiveness of deep features as a perceptual metric,'' in Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR), 2018, pp. 586--595.
+\bibitem{ref32}
+Scikit-image contributors, \href{https://scikit-image.org/docs/0.25.x/api/skimage.data.html}{\textit{Example images, scikit-image v0.25.2}}. Astronaut, Chelsea, coffee, camera, rocket and eagle.
+
+\bibitem{ref33}
+NASA Johnson Space Center, Apollo 17 crew, \href{https://science.nasa.gov/earth/earth-observatory/the-blue-marble-from-apollo-17-1133/}{\textit{The Blue Marble from Apollo 17}}, AS17-148-22727, 1972.
+
+\bibitem{ref34}
+L. Hupp, \href{https://www.fws.gov/media/great-gray-owl-face}{\textit{Great Gray Owl Face}}, U.S. Fish and Wildlife Service, 2024.
+\end{thebibliography}
+\endgroup
+\end{document}

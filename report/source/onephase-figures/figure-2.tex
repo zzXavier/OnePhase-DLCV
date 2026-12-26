@@ -1,0 +1,74 @@
+% Compile in the main source directory with graphicx and tikz loaded.
+% Images are the original pair embedded in Fig. 2 of the original report.
+\begin{tikzpicture}[
+  x=1pt,y=1pt,
+  opText/.style={font=\sffamily\fontsize{8.5}{10}\selectfont,align=center,
+                 inner sep=0pt,outer sep=0pt,text=opInk},
+  opHead/.style={opText,font=\sffamily\bfseries\fontsize{9}{10}\selectfont},
+  opPipe/.style={->,>=latex,line width=.85pt,draw=opSlate},
+  opRef/.style={opPipe,draw=opGreen},
+  opBox/.style={rounded corners=3pt,fill=opMist},
+  opLabel/.style={opText,font=\sffamily\bfseries\fontsize{8}{9}\selectfont},
+  opStep/.style={opLabel,circle,fill=opBrick,text=white,minimum size=12pt}
+]
+\definecolor{opInk}{HTML}{133630}
+\definecolor{opSlate}{HTML}{375567}
+\definecolor{opGreen}{HTML}{197564}
+\definecolor{opPale}{HTML}{DFEEE9}
+\definecolor{opMist}{HTML}{EAF0F4}
+\definecolor{opBrick}{HTML}{A03F2E}
+\definecolor{opWarm}{HTML}{FAE9DE}
+\path[use as bounding box] (0,0) rectangle (504,148);
+% One VAE encoding is shared by the two phase controls.
+\node[opText] at (27,84) {\includegraphics[width=54pt]{onephase-figures/method-reference.jpeg}};
+\node[opText] at (477,84) {\includegraphics[width=54pt]{onephase-figures/method-result.jpeg}};
+\node[opHead] at (27,46) {Reference $I_r$};
+\node[opHead] at (477,46) {Output};
+\path[opBox] (66,65) rectangle (127,103);
+\node[opHead] at (96.5,90) {Preprocess};
+\node[opText] at (96.5,77) {VAE encoder};
+\draw[opPipe] (54,84) -- (65,84);
+\draw[opRef] (127,84) -- (152,84);
+\fill[opGreen] (141,84) circle[radius=1.8pt];
+\node[opHead,text=opGreen] at (141,75) {$z_r$};
+\node[opHead,text=opGreen] at (94,125) {$4\times128\times128$};
+\node[opText] at (94,113) {VAE latent};
+\draw[opRef] (141,84) -- (141,125) -- (168,125);
+\path[opBox,fill=opPale] (169,115) rectangle (285,146);
+\node[opHead,text=opGreen] at (227,136) {Channel mean + resize};
+\node[opText,text=opGreen] at (227,123) {One shared $32\times32$ target};
+\draw[opRef] (285,125) -- (318,125) -- (318,107);
+\node[opHead,text=opGreen] at (332,118) {$q_r$};
+% The two numbered operators have different host tensors.
+\path[opBox,fill=opWarm] (153,65) rectangle (250,103);
+\node[opStep] at (163.5,91) {1};
+\node[opHead,text=opBrick] at (208,91) {SSPF at $128\times128$};
+\node[opText] at (201.5,77) {Match noise $\mu$ and $\sigma$};
+\node[opText] at (201.5,46) {Initial noise $z_n$};
+\draw[opPipe] (201.5,53) -- (201.5,64);
+\draw[opPipe] (250,84) -- (266,84);
+\path[opBox,fill=opPale] (267,62) rectangle (369,106);
+\node[opHead] at (318,95) {U-Net mid-block};
+\path[opBox,fill=opWarm] (272,67) rectangle (364,85);
+\node[opStep] at (281,76) {2};
+\node[opHead,text=opBrick] at (324,76) {SSPF at $32\times32$};
+\node[opText] at (318,46) {Text prompt $c$};
+\draw[opPipe] (318,53) -- (318,61);
+\draw[opPipe] (369,84) -- (382,84);
+\path[opBox] (383,65) rectangle (437,103);
+\node[opHead] at (410,84) {VAE\\decoder};
+\draw[opPipe] (437,84) -- (449,84);
+% Shared spectral operator. The current representation supplies the magnitude.
+\path[opBox,fill=opMist] (0,0) rectangle (504,32);
+\node[opHead,text=opSlate] at (25,16) {SSPF};
+\draw[opSlate!38,line width=.6pt] (48,7) -- (48,25);
+\node[opText] at (93,16) {Current $x$\\Reference $y$};
+\draw[opPipe] (126,16) -- (146,16);
+\node[opHead,text=opSlate] at (165,16) {FFT};
+\draw[opPipe] (184,16) -- (204,16);
+\node[opText] at (268,16) {Blend $P_x$ and $P_y$ by frequency\\Keep magnitude $A_x$};
+\draw[opPipe] (332,16) -- (353,16);
+\node[opHead,text=opSlate] at (374,16) {IFFT};
+\draw[opPipe] (395,16) -- (416,16);
+\node[opText] at (460,16) {Fused signal\\$\mathrm{SSPF}(x,y)$};
+\end{tikzpicture}%

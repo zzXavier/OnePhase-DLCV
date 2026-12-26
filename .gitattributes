@@ -1,3 +1,5 @@
 * text=auto eol=lf
 docs/index.html -text
 extra-data/** -text
+report/source/** -text
+strength-study/** -text

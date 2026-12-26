@@ -1,0 +1,85 @@
+% Compile from this directory with XeLaTeX and Comic Sans MS Bold.
+% The included panels.pdf lets pdfLaTeX use the original label style on any system.
+\documentclass[multi=plate,border=0pt]{standalone}
+\usepackage{fontspec,graphicx,xcolor}
+\setmainfont{Comic Sans MS}
+\newcommand{\tile}[2]{\includegraphics[width=#1]{panel-#2.jpeg}}
+\newenvironment{plate}[1]{%
+  \begin{minipage}{#1}\centering\bfseries\setlength{\tabcolsep}{0pt}%
+}{\end{minipage}}
+\begin{document}
+
+% Figure 1. Five full-size panels for the opening example.
+\begin{plate}{504bp}
+  \fontsize{9}{11}\selectfont
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ccccc@{}}
+    \includegraphics[width=98bp]{panel-portrait.png}&
+    \tile{98bp}{waterfall}&\tile{98bp}{snow}&\tile{98bp}{canyon}&\tile{98bp}{meadow}\\
+    Reference & Waterfall & Snowy peaks & Canyon & Meadow
+  \end{tabular*}
+\end{plate}
+
+% Figure 3. The source tiles are 610 by 610. Each magnified region
+% covers the same 280 by 280 pixels in the lower center of the output.
+\begin{plate}{504bp}
+  \fontsize{8}{12}\selectfont
+  \setlength{\unitlength}{1pt}
+  \newcommand{\marked}[2]{%
+    \begin{picture}(80,80)
+      \put(0,0){\tile{80pt}{ablation-#1-#2}}
+      \put(21.64,1.57){\color{white}\linethickness{1.35pt}\framebox(36.72,36.72){}}
+      \put(21.64,1.57){\color[HTML]{A03F2E}\linethickness{.68pt}\framebox(36.72,36.72){}}
+    \end{picture}}
+  \newcommand{\detail}[2]{\includegraphics[trim=165bp 12bp 165bp 318bp,clip,width=80pt]{panel-ablation-#1-#2.jpeg}}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccccc@{}}
+    Reference & Mid only & Init only & OnePhase & Init crop & OnePhase crop\\[2pt]
+    \tile{80pt}{ablation-1-ref}&\tile{80pt}{ablation-1-mid}&\marked{1}{init}&
+    \marked{1}{full}&\detail{1}{init}&\detail{1}{full}\\[1pt]
+    \tile{80pt}{ablation-2-ref}&\tile{80pt}{ablation-2-mid}&\marked{2}{init}&
+    \marked{2}{full}&\detail{2}{init}&\detail{2}{full}
+  \end{tabular*}
+\end{plate}
+
+% Figure 5
+\begin{plate}{504bp}
+  \fontsize{8}{12}\selectfont
+  % Same normalized window in all six images. pix2pix-Turbo and OnePhase have twice the pixel resolution.
+  \newcommand{\eye}[1]{\includegraphics[trim=54bp 216bp 126bp 168bp,clip,width=66pt]{panel-marsh-#1.jpeg}}
+  \newcommand{\eyehi}[1]{\includegraphics[trim=108bp 432bp 252bp 336bp,clip,width=66pt]{panel-marsh-#1.jpeg}}
+  \newcommand{\sample}[2]{\raisebox{-31pt}{\tile{66pt}{#1-#2}}}
+  \newcommand{\sampleprompt}[1]{\parbox[c]{76pt}{\centering\fontsize{8}{10.5}\selectfont #1}}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ccccccc@{}}
+    Reference & Prompt & SwiftEdit &
+    pix2pix-Turbo & SDXL-Turbo I2I &
+    PTDiffusion & OnePhase\\[3pt]
+    \sample{desert}{ref} & \sampleprompt{rocky desert with distant hills, realistic} &
+    \sample{desert}{swift} & \sample{desert}{pix} & \sample{desert}{sdxl} &
+    \sample{desert}{pt} & \sample{desert}{onephase}\\\noalign{\vskip 3pt}
+    \sample{meadow}{ref} & \sampleprompt{misty meadow, water color painting} &
+    \sample{meadow}{swift} & \sample{meadow}{pix} & \sample{meadow}{sdxl} &
+    \sample{meadow}{pt} & \sample{meadow}{onephase}\\\noalign{\vskip 3pt}
+    \sample{marsh}{ref} & \sampleprompt{marshland at sunrise} &
+    \sample{marsh}{swift} & \sample{marsh}{pix} & \sample{marsh}{sdxl} &
+    \sample{marsh}{pt} & \sample{marsh}{onephase}\\\noalign{\vskip 2pt}
+    \eye{ref} & \raisebox{8pt}{Eye region} & \eye{swift} & \eyehi{pix} &
+    \eye{sdxl} & \eye{pt} & \eyehi{onephase}
+  \end{tabular*}
+\end{plate}
+
+% Figure 7. Crop the original header and row margins, leaving the image grid intact.
+\begin{plate}{504bp}
+  \setlength{\unitlength}{1bp}
+  \begin{picture}(504,232)
+    \put(66,0){\includegraphics[trim=66bp 0bp 0bp 14bp,clip,width=438bp]{figure-7.pdf}}
+    \fontsize{8.5}{10}\selectfont
+    \newcommand{\subject}[2]{\put(#1,223){\makebox[51bp][c]{#2}}}
+    \subject{66}{Portrait}\subject{121}{Cat}\subject{176}{Cup}\subject{231}{Camera}
+    \subject{286}{Rocket}\subject{341}{Eagle}\subject{396}{Earth}\subject{451}{Owl}
+    \newcommand{\condition}[3]{\put(2,#1){\shortstack[l]{#2\\[2bp]#3}}}
+    \put(2,190){Reference}
+    \condition{128}{Desert}{Init only}
+    \condition{73}{Desert}{Both}
+    \condition{18}{Waterfall}{Both}
+  \end{picture}
+\end{plate}
+\end{document}
