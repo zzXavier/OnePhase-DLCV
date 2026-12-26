@@ -1,6 +1,8 @@
 # OnePhase · DLCV
 
-[Open the two-image fusion demo](https://zzxavier.github.io/OnePhase-DLCV/)
+[Try OnePhase with your own photo](https://colab.research.google.com/github/zzXavier/OnePhase-DLCV/blob/main/OnePhase_Demo.ipynb)
+
+Upload one reference photo, describe a scene, and generate a new image with OnePhase. Select a GPU runtime in Colab. Run Step 1 once per photo; to change only the scene, edit the prompt and rerun Step 2.
 
 This course release combines the existing OnePhase implementation with an additional experiment on eight public photographs. The inference code and requirements come from [JadeonLunowhy/DLCV-Project at 08ce3e3](https://github.com/JadeonLunowhy/DLCV-Project/tree/08ce3e361c7817a3b2aa9670606fe70be8f44015). See the [upstream contributors](https://github.com/JadeonLunowhy/DLCV-Project/graphs/contributors) for implementation credit and the [source history](https://github.com/JadeonLunowhy/DLCV-Project/commits/main/) for development history.
 
@@ -20,9 +22,11 @@ pdflatex -halt-on-error -interaction=nonstopmode OnePhase_Final_Report.tex
 pdflatex -halt-on-error -interaction=nonstopmode OnePhase_Final_Report.tex
 ```
 
-## Browser demo
+## Colab demo
 
-Choose a textured scene for A and a high-contrast subject for B. Compare the two viewing sizes, try Hybrid image and Phase only, and save the 512 × 512 PNG. The [self-contained page](docs/index.html) runs locally in the browser. It demonstrates pixel-space fusion. The SDXL-Turbo model, text conditioning and U-Net controls belong to the separate Python experiment.
+The notebook runs [`run.py`](run.py) on your Colab GPU. The first run downloads SDXL-Turbo and may take a few minutes. If a GPU is unavailable, try again later.
+
+Try the default desert scene, then change the prompt to `a waterfall flowing over dark rocks in a green forest`. Compare each landscape with its **Step back** thumbnail to see the shape of your reference photo.
 
 ## Eight-photo experiment
 
